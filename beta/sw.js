@@ -1,6 +1,6 @@
 // Service Worker der Testversion: App funktioniert auch ohne Netz, Cover werden zwischengespeichert.
 // Räumt nur eigene Speicher (regal-beta-…) auf – die Haupt-App behält ihre.
-const VERSION = 'regal-beta-v1';
+const VERSION = 'regal-beta-v2';
 const COVERS = 'regal-beta-covers';
 const SHELL = [
   './',

@@ -702,7 +702,9 @@ function renderFlow(level, key = '') {
       <h2>Noch keine CDs</h2>
       <p>Fotografiere dein Regal – die App erkennt die CDs und legt sie hier ab.</p>
       <a class="btn primary" href="#/scan">${icon('camera', 20)} Regal fotografieren</a>
-      <button class="btn ghost" data-action="add">${icon('search', 20)} CD suchen und hinzufügen</button></div>`;
+      <button class="btn ghost" data-action="add">${icon('search', 20)} CD suchen und hinzufügen</button>
+      <button class="btn" data-action="demo-load">${icon('disc', 20)} Beispiel-CDs laden</button>
+      <div class="demo-box"></div></div>`;
     return;
   }
 
@@ -1344,7 +1346,9 @@ function renderMenu() {
     <div class="group">
       <a class="cell" href="#/scan">${cellIc('camera')}<span class="cell-label">Regal fotografieren</span>${state.scan.rows.length ? '<span class="cell-value">Prüfliste offen</span>' : ''}${chev()}</a>
       <button class="cell action" data-action="add">${cellIc('search')}<span class="cell-label">CD suchen und hinzufügen</span>${chev()}</button>
+      <button class="cell action" data-action="${demoCount() ? 'demo-remove' : 'demo-load'}">${cellIc('disc')}<span class="cell-label">${demoCount() ? 'Beispiel-CDs entfernen' : 'Beispiel-CDs laden'}</span><span class="cell-value">${demoCount() || DEMO_CDS.length}</span>${chev()}</button>
     </div>
+    <div class="demo-box"></div>
     <div class="group">
       <button class="cell action" data-action="theme-toggle">${cellIc('contrast')}<span class="cell-label">Darstellung</span><span class="cell-value">${{ dark: 'Dunkel', light: 'Hell', auto: 'Automatisch' }[state.theme] || 'Hell'}</span>${chev()}</button>
       <a class="cell" href="#/einstellungen">${cellIc('settings')}<span class="cell-label">Einstellungen</span>${chev()}</a>
@@ -1517,7 +1521,7 @@ function showItem(id) {
       <button class="cell action" data-action="rematch" data-id="${it.id}"><span class="cell-label">Treffer ändern</span>${chev()}</button>
       <button class="cell action danger" data-action="delete" data-id="${it.id}"><span class="cell-label">Aus der Sammlung löschen</span></button>
     </div>
-    <p class="tiny">Hinzugefügt am ${new Date(it.addedAt).toLocaleDateString('de-DE')}${it.source === 'foto' ? ' per Foto' : ''}</p>
+    <p class="tiny">Hinzugefügt am ${new Date(it.addedAt).toLocaleDateString('de-DE')}${it.source === 'foto' ? ' per Foto' : it.source === 'demo' ? ' · Beispiel-CD' : ''}</p>
   </div>`);
   sheet.dataset.item = it.id;
   fillAlbumSection(sheet, it);
@@ -2897,7 +2901,9 @@ async function renderSettings() {
     <div class="group">
       <div class="cell">${cellIc('disc')}<span class="cell-label">CDs</span><span class="cell-value">${state.items.length}</span></div>
       <div class="cell">${cellIc('heart')}<span class="cell-label">Wünsche</span><span class="cell-value">${state.wishes.length}</span></div>
+      <button class="cell action" data-action="${demoCount() ? 'demo-remove' : 'demo-load'}">${cellIc('disc')}<span class="cell-label">${demoCount() ? 'Beispiel-CDs entfernen' : 'Beispiel-CDs laden'}</span><span class="cell-value">${demoCount() || DEMO_CDS.length}</span>${chev()}</button>
     </div>
+    <div class="demo-box"></div>
     <p class="group-footer">Alles wird nur hier in der App auf deinem iPhone gespeichert. ${persisted ? 'Der Speicher ist dauerhaft geschützt.' : (standalone ? '' : 'Tipp: Lege die App über „Teilen → Zum Home-Bildschirm“ ab, dann behält iOS die Daten dauerhaft.')}</p>
 
     <h3 class="group-title">Sicherung</h3>
@@ -3113,6 +3119,100 @@ const flowAlbum = (el) => {
   const e = CF.entries[Number(el.dataset.i)];
   return e && state.current?.g ? { e, g: state.current.g } : null;
 };
+
+// =====================================================================
+// Testversion: Beispiel-CDs – echte, bekannte Alben, die auf MusicBrainz nachgeschlagen werden,
+// damit Cover, Titellisten, Jubiläen, Genres und Preise wirklich funktionieren
+// =====================================================================
+const DEMO_CDS = [
+  ['Miles Davis', 'Kind of Blue'],
+  ['The Beatles', 'Rubber Soul'],
+  ['The Beatles', 'Revolver'],
+  ['The Beatles', 'Abbey Road'],
+  ['Pink Floyd', 'The Dark Side of the Moon'],
+  ['Fleetwood Mac', 'Rumours'],
+  ['Kraftwerk', 'Die Mensch-Maschine'],
+  ['The Clash', 'London Calling'],
+  ['Michael Jackson', 'Thriller'],
+  ['Herbert Grönemeyer', '4630 Bochum'],
+  ['Nirvana', 'Nevermind'],
+  ['Radiohead', 'OK Computer'],
+  ['Radiohead', 'Kid A'],
+  ['Radiohead', 'In Rainbows'],
+  ['Massive Attack', 'Mezzanine'],
+  ['Daft Punk', 'Discovery'],
+  ['Norah Jones', 'Come Away With Me'],
+  ['Amy Winehouse', 'Back to Black'],
+  ['Adele', '21'],
+  ['Arctic Monkeys', 'AM'],
+  ['Taylor Swift', 'evermore'],
+  ['SZA', 'SOS'],
+];
+const DEMO_COLS = [
+  ['Nochmal hören', ['Rubber Soul', 'Kid A', 'Back to Black', 'SOS']],
+  ['Sonntagmorgen', ['Kind of Blue', 'Come Away With Me', 'Rumours']],
+];
+const DEMO = { running: false, done: 0, total: 0 };
+const demoCount = () => state.items.filter((i) => i.source === 'demo').length;
+
+function demoUpdate() {
+  document.querySelectorAll('.demo-box').forEach((box) => {
+    box.innerHTML = DEMO.running
+      ? `<p class="hint"><span class="spinner small"></span> Beispiel-CDs werden gesucht … ${DEMO.done} von ${DEMO.total}</p>
+        <span class="bar"><i style="width:${DEMO.total ? (DEMO.done / DEMO.total) * 100 : 0}%"></i></span>`
+      : '';
+  });
+}
+
+async function loadDemoCds() {
+  if (DEMO.running) return;
+  Object.assign(DEMO, { running: true, done: 0, total: DEMO_CDS.length });
+  demoUpdate();
+  toast('Beispiel-CDs werden gesucht – das dauert etwa eine halbe Minute');
+  const ids = new Map();
+  let added = 0;
+  try {
+    for (const [artist, title] of DEMO_CDS) {
+      try {
+        const best = mb.pickBest(await mb.searchAlbums(artist, title, 8), artist, title);
+        if (best && !isDuplicate(best)) {
+          const it = itemFromMatch(best, 'demo');
+          it.addedAt = Date.now() - (DEMO_CDS.length - DEMO.done) * 60000;
+          await addItems([it]);
+          ids.set(title, it.id);
+          added++;
+        }
+      } catch { /* einzelnes Album nicht gefunden – weiter */ }
+      DEMO.done++;
+      demoUpdate();
+    }
+    // zwei Beispiel-Sammlungen
+    for (const [name, titles] of DEMO_COLS) {
+      const list = titles.map((t) => ids.get(t)).filter(Boolean);
+      if (list.length && !state.collections.some((c) => c.name === name)) state.collections.push({ id: uid(), name, items: list, at: Date.now(), demo: true });
+    }
+    await saveCollections();
+  } finally {
+    DEMO.running = false;
+    demoUpdate();
+    toast(added ? `${added} Beispiel-CDs sind im Regal` : 'Keine Beispiel-CDs geladen – bist du online?', added ? '' : 'error');
+    if (added) { preloadDiscographies(); preloadArtistArt(); }
+    render();
+  }
+}
+
+async function removeDemoCds() {
+  const ids = new Set(state.items.filter((i) => i.source === 'demo').map((i) => i.id));
+  if (!ids.size || !confirm(`${ids.size} Beispiel-CDs entfernen? Deine eigenen CDs bleiben.`)) return;
+  state.items = state.items.filter((i) => !ids.has(i.id));
+  changed();
+  for (const id of ids) await db.del('items', id);
+  state.collections.forEach((c) => { c.items = c.items.filter((x) => !ids.has(x)); });
+  state.collections = state.collections.filter((c) => !(c.demo && !c.items.length));
+  await saveCollections();
+  toast('Beispiel-CDs entfernt');
+  render();
+}
 
 // =====================================================================
 // Eigene Sammlungen (z. B. „Nochmal hören“, „Sonntagmorgen“)
@@ -3600,6 +3700,8 @@ const actions = {
   'sp-help': () => showSpotifyHelp(),
   'toggle-key': (el) => { const inp = $(`#${el.dataset.for}`); inp.type = inp.type === 'password' ? 'text' : 'password'; },
   export: () => exportBackup(),
+  'demo-load': () => loadDemoCds(),
+  'demo-remove': () => removeDemoCds(),
   'clear-all': () => clearAll(),
   'refresh-disco': async () => {
     for (const g of artistGroups()) {

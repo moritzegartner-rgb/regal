@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Regal Test</title>
+  <meta name="description" content="Deine CD-Sammlung">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Regal Test">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script>
+    // hell oder dunkel schon vor dem ersten Bild setzen (sonst blitzt kurz die falsche Farbe auf)
+    try { var t = localStorage.getItem('regal-beta-theme') || 'light';
+      if (t === 'light' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) {
+        document.documentElement.classList.add('light');
+        // helle Statusleiste mit dunkler Schrift (iOS liest das nur beim Öffnen der App)
+        document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f2f2f7');
+      } } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/jewel.css">
+  <link rel="stylesheet" href="css/neu.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="view"></main>
+  <div id="toasts" aria-live="polite"></div>
+  <noscript><p style="padding:24px">Regal braucht JavaScript.</p></noscript>
+</body>
+</html>
